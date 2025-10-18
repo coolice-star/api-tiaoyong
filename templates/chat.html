@@ -1,0 +1,1188 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>通义千问对话助手</title>
+    <!-- 引入marked.js用于Markdown渲染 -->
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+    <!-- 引入highlight.js用于代码高亮（可选） -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 
+                         'Microsoft YaHei', 'Helvetica Neue', Helvetica, Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            overflow: hidden;
+        }
+
+        .chat-container {
+            width: 90%;
+            max-width: 900px;
+            height: 85vh;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        /* 顶部标题栏 */
+        .chat-header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 20px 30px;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .chat-header-icon {
+            width: 40px;
+            height: 40px;
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+        }
+
+        .chat-header-title {
+            flex: 1;
+        }
+
+        .chat-header h1 {
+            font-size: 24px;
+            font-weight: 600;
+            margin-bottom: 4px;
+        }
+
+        .chat-header p {
+            font-size: 13px;
+            opacity: 0.9;
+        }
+
+        /* 头部按钮组 */
+        .chat-header-actions {
+            display: flex;
+            gap: 10px;
+        }
+
+        .header-btn {
+            width: 36px;
+            height: 36px;
+            background: rgba(255, 255, 255, 0.2);
+            border: none;
+            border-radius: 8px;
+            color: white;
+            font-size: 18px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .header-btn:hover {
+            background: rgba(255, 255, 255, 0.3);
+            transform: scale(1.05);
+        }
+
+        /* 设置面板 */
+        .settings-panel {
+            position: absolute;
+            top: 80px;
+            right: 30px;
+            width: 380px;
+            max-height: 70vh;
+            overflow-y: auto;
+            background: white;
+            border-radius: 16px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.2);
+            padding: 24px;
+            z-index: 100;
+            display: none;
+            animation: slideDown 0.3s ease-out;
+        }
+
+        .settings-panel.show {
+            display: block;
+        }
+
+        .settings-panel::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        .settings-panel::-webkit-scrollbar-thumb {
+            background: #cbd5e0;
+            border-radius: 3px;
+        }
+
+        @keyframes slideDown {
+            from {
+                opacity: 0;
+                transform: translateY(-20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .settings-panel h3 {
+            font-size: 18px;
+            margin-bottom: 20px;
+            color: #2d3748;
+        }
+
+        .settings-section {
+            margin-bottom: 24px;
+            padding-bottom: 20px;
+            border-bottom: 1px solid #e2e8f0;
+        }
+
+        .settings-section:last-child {
+            border-bottom: none;
+            margin-bottom: 0;
+            padding-bottom: 0;
+        }
+
+        .settings-section-title {
+            font-size: 14px;
+            font-weight: 600;
+            color: #4a5568;
+            margin-bottom: 12px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .setting-item {
+            margin-bottom: 16px;
+        }
+
+        .setting-item:last-child {
+            margin-bottom: 0;
+        }
+
+        .setting-item label {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 14px;
+            color: #4a5568;
+            margin-bottom: 8px;
+        }
+
+        .setting-value {
+            font-weight: 600;
+            color: #667eea;
+        }
+
+        .setting-item input[type="range"] {
+            width: 100%;
+            height: 6px;
+            border-radius: 3px;
+            outline: none;
+            -webkit-appearance: none;
+            background: #e2e8f0;
+        }
+
+        .setting-item input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            background: #667eea;
+            cursor: pointer;
+            box-shadow: 0 2px 8px rgba(102, 126, 234, 0.4);
+        }
+
+        .setting-item input[type="number"] {
+            width: 100%;
+            padding: 8px 12px;
+            border: 2px solid #e2e8f0;
+            border-radius: 8px;
+            font-size: 14px;
+            outline: none;
+            transition: border-color 0.2s;
+        }
+
+        .setting-item input[type="number"]:focus {
+            border-color: #667eea;
+        }
+
+        .setting-item textarea {
+            width: 100%;
+            padding: 10px 12px;
+            border: 2px solid #e2e8f0;
+            border-radius: 8px;
+            font-size: 14px;
+            font-family: inherit;
+            resize: vertical;
+            min-height: 80px;
+            outline: none;
+            transition: border-color 0.2s;
+            line-height: 1.5;
+        }
+
+        .setting-item textarea:focus {
+            border-color: #667eea;
+        }
+
+        .setting-item select {
+            width: 100%;
+            padding: 8px 12px;
+            border: 2px solid #e2e8f0;
+            border-radius: 8px;
+            font-size: 14px;
+            outline: none;
+            transition: border-color 0.2s;
+            background: white;
+            cursor: pointer;
+        }
+
+        .setting-item select:focus {
+            border-color: #667eea;
+        }
+
+        .setting-description {
+            font-size: 12px;
+            color: #a0aec0;
+            margin-top: 4px;
+            line-height: 1.4;
+        }
+
+        .preset-btn {
+            padding: 6px 12px;
+            margin-right: 8px;
+            margin-bottom: 8px;
+            background: #f7f8fc;
+            border: 1px solid #e2e8f0;
+            border-radius: 6px;
+            font-size: 12px;
+            color: #4a5568;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: inline-block;
+        }
+
+        .preset-btn:hover {
+            background: #667eea;
+            color: white;
+            border-color: #667eea;
+        }
+
+        /* 消息区域 */
+        .chat-messages {
+            flex: 1;
+            padding: 30px;
+            overflow-y: auto;
+            background: #f7f8fc;
+        }
+
+        .chat-messages::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        .chat-messages::-webkit-scrollbar-thumb {
+            background: #cbd5e0;
+            border-radius: 3px;
+        }
+
+        .message {
+            display: flex;
+            margin-bottom: 20px;
+            animation: fadeIn 0.3s ease-in;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .message-avatar {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 20px;
+            flex-shrink: 0;
+        }
+
+        .message-content {
+            max-width: 70%;
+            padding: 12px 18px;
+            border-radius: 18px;
+            line-height: 1.6;
+            word-wrap: break-word;
+            white-space: pre-wrap;
+        }
+
+        /* 用户消息样式 */
+        .message-user {
+            flex-direction: row-reverse;
+        }
+
+        .message-user .message-avatar {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            margin-left: 12px;
+        }
+
+        .message-user .message-content {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border-bottom-right-radius: 4px;
+        }
+
+        /* AI消息样式 */
+        .message-ai {
+            flex-direction: row;
+        }
+
+        .message-ai .message-avatar {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            color: white;
+            margin-right: 12px;
+        }
+
+        .message-ai .message-content {
+            background: white;
+            color: #2d3748;
+            border: 1px solid #e2e8f0;
+            border-bottom-left-radius: 4px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+        }
+
+        /* Markdown样式 - AI消息内容 */
+        .message-ai .message-content h1,
+        .message-ai .message-content h2,
+        .message-ai .message-content h3,
+        .message-ai .message-content h4,
+        .message-ai .message-content h5,
+        .message-ai .message-content h6 {
+            margin: 16px 0 8px 0;
+            font-weight: 600;
+            line-height: 1.4;
+        }
+
+        .message-ai .message-content h1 { font-size: 1.6em; }
+        .message-ai .message-content h2 { font-size: 1.4em; }
+        .message-ai .message-content h3 { font-size: 1.2em; }
+
+        .message-ai .message-content p {
+            margin: 8px 0;
+            line-height: 1.7;
+        }
+
+        .message-ai .message-content strong {
+            font-weight: 700;
+            color: #1a202c;
+        }
+
+        .message-ai .message-content em {
+            font-style: italic;
+        }
+
+        .message-ai .message-content ul,
+        .message-ai .message-content ol {
+            margin: 12px 0;
+            padding-left: 24px;
+        }
+
+        .message-ai .message-content li {
+            margin: 4px 0;
+            line-height: 1.7;
+        }
+
+        .message-ai .message-content code {
+            background: #2d3748;
+            color: #e2e8f0;
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-size: 0.9em;
+            font-family: 'Consolas', 'Monaco', 'Courier New', monospace;
+        }
+
+        .message-ai .message-content pre {
+            background: #2d3748;
+            color: #e2e8f0;
+            padding: 16px;
+            border-radius: 8px;
+            overflow-x: auto;
+            margin: 12px 0;
+        }
+
+        .message-ai .message-content pre code {
+            background: none;
+            padding: 0;
+            border-radius: 0;
+            color: inherit;
+        }
+
+        .message-ai .message-content blockquote {
+            border-left: 4px solid #667eea;
+            padding-left: 16px;
+            margin: 12px 0;
+            color: #4a5568;
+            font-style: italic;
+        }
+
+        .message-ai .message-content a {
+            color: #667eea;
+            text-decoration: none;
+            border-bottom: 1px solid #667eea;
+        }
+
+        .message-ai .message-content a:hover {
+            color: #764ba2;
+            border-bottom-color: #764ba2;
+        }
+
+        .message-ai .message-content hr {
+            border: none;
+            border-top: 2px solid #e2e8f0;
+            margin: 16px 0;
+        }
+
+        .message-ai .message-content table {
+            border-collapse: collapse;
+            width: 100%;
+            margin: 12px 0;
+        }
+
+        .message-ai .message-content table th,
+        .message-ai .message-content table td {
+            border: 1px solid #e2e8f0;
+            padding: 8px 12px;
+            text-align: left;
+        }
+
+        .message-ai .message-content table th {
+            background: #f7fafc;
+            font-weight: 600;
+        }
+
+        /* 流式输出光标效果 */
+        .message-content.streaming::after {
+            content: '▊';
+            animation: blink 1s infinite;
+            margin-left: 2px;
+        }
+
+        @keyframes blink {
+            0%, 50% { opacity: 1; }
+            51%, 100% { opacity: 0; }
+        }
+
+        /* 输入区域 */
+        .chat-input {
+            padding: 20px 30px;
+            background: white;
+            border-top: 1px solid #e2e8f0;
+            display: flex;
+            gap: 12px;
+            align-items: center;
+        }
+
+        .chat-input textarea {
+            flex: 1;
+            padding: 12px 18px;
+            border: 2px solid #e2e8f0;
+            border-radius: 12px;
+            font-size: 15px;
+            font-family: inherit;
+            resize: none;
+            outline: none;
+            transition: border-color 0.2s;
+            max-height: 120px;
+        }
+
+        .chat-input textarea:focus {
+            border-color: #667eea;
+        }
+
+        .chat-input button {
+            padding: 12px 28px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 12px;
+            font-size: 15px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+            white-space: nowrap;
+        }
+
+        .chat-input button:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4);
+        }
+
+        .chat-input button:active:not(:disabled) {
+            transform: translateY(0);
+        }
+
+        .chat-input button:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        /* 欢迎消息 */
+        .welcome-message {
+            text-align: center;
+            padding: 60px 20px;
+            color: #718096;
+        }
+
+        .welcome-message h2 {
+            font-size: 28px;
+            margin-bottom: 12px;
+            color: #2d3748;
+        }
+
+        .welcome-message p {
+            font-size: 16px;
+            line-height: 1.8;
+        }
+
+        /* 错误提示 */
+        .error-toast {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background: #f56565;
+            color: white;
+            padding: 16px 24px;
+            border-radius: 12px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+            animation: slideIn 0.3s ease-out;
+            z-index: 1000;
+        }
+
+        @keyframes slideIn {
+            from {
+                transform: translateX(400px);
+                opacity: 0;
+            }
+            to {
+                transform: translateX(0);
+                opacity: 1;
+            }
+        }
+
+        /* 响应式设计 */
+        @media (max-width: 768px) {
+            .chat-container {
+                width: 100%;
+                height: 100vh;
+                border-radius: 0;
+            }
+
+            .chat-header h1 {
+                font-size: 20px;
+            }
+
+            .chat-messages {
+                padding: 20px;
+            }
+
+            .message-content {
+                max-width: 85%;
+            }
+
+            .chat-input {
+                padding: 15px;
+            }
+
+            .settings-panel {
+                right: 10px;
+                left: 10px;
+                width: auto;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="chat-container">
+        <!-- 顶部标题栏 -->
+        <div class="chat-header">
+            <div class="chat-header-icon">🤖</div>
+            <div class="chat-header-title">
+                <h1>通义千问对话助手</h1>
+                <p>支持上下文记忆 · 流式输出 · 系统提示词</p>
+            </div>
+            <div class="chat-header-actions">
+                <button class="header-btn" onclick="toggleSettings()" title="设置">⚙️</button>
+                <button class="header-btn" onclick="clearChat()" title="清空对话">🗑️</button>
+            </div>
+        </div>
+
+        <!-- 设置面板 -->
+        <div class="settings-panel" id="settingsPanel">
+            <h3>⚙️ 设置中心</h3>
+            
+            <!-- 系统提示词设置 -->
+            <div class="settings-section">
+                <div class="settings-section-title">
+                    <span>🎭</span>
+                    <span>系统提示词（System Prompt）</span>
+                </div>
+                
+                <div class="setting-item">
+                    <label>
+                        <span>预设角色模板</span>
+                    </label>
+                    <div>
+                        <button class="preset-btn" onclick="applyPreset('default')">默认助手</button>
+                        <button class="preset-btn" onclick="applyPreset('programmer')">编程专家</button>
+                        <button class="preset-btn" onclick="applyPreset('writer')">文案高手</button>
+                        <button class="preset-btn" onclick="applyPreset('translator')">翻译官</button>
+                        <button class="preset-btn" onclick="applyPreset('teacher')">教师</button>
+                    </div>
+                </div>
+
+                <div class="setting-item">
+                    <label>
+                        <span>自定义系统提示词</span>
+                    </label>
+                    <textarea 
+                        id="systemPrompt" 
+                        placeholder="在这里定义AI的角色、行为规则、回答风格等...&#10;例如：你是一个专业的Python编程助手，擅长解决代码问题，回答要简洁明了。"
+                    ></textarea>
+                    <div class="setting-description">
+                        系统提示词会影响AI的整体行为和回答风格，适用于所有对话
+                    </div>
+                </div>
+            </div>
+
+            <!-- 用户提示词前缀 -->
+            <div class="settings-section">
+                <div class="settings-section-title">
+                    <span>💬</span>
+                    <span>用户提示词前缀</span>
+                </div>
+                
+                <div class="setting-item">
+                    <label>
+                        <span>输入前缀</span>
+                    </label>
+                    <input 
+                        type="text" 
+                        id="userPrefix" 
+                        placeholder="例如：请用简洁的语言回答："
+                    />
+                    <div class="setting-description">
+                        每次发送消息时，会自动在你的输入前添加这个前缀
+                    </div>
+                </div>
+            </div>
+
+            <!-- 模型参数设置 -->
+            <div class="settings-section">
+                <div class="settings-section-title">
+                    <span>🎛️</span>
+                    <span>模型参数</span>
+                </div>
+                
+                <div class="setting-item">
+                    <label>
+                        <span>Temperature (温度)</span>
+                        <span class="setting-value" id="tempValue">0.7</span>
+                    </label>
+                    <input type="range" id="temperature" min="0" max="1" step="0.1" value="0.7" 
+                           oninput="updateSetting('temperature', this.value)">
+                    <div class="setting-description">控制回答的随机性，值越大越有创意</div>
+                </div>
+
+                <div class="setting-item">
+                    <label>
+                        <span>Max Tokens (最大长度)</span>
+                        <span class="setting-value" id="maxTokensValue">2048</span>
+                    </label>
+                    <input type="number" id="maxTokens" min="100" max="4000" step="100" value="2048"
+                           oninput="updateSetting('maxTokens', this.value)">
+                    <div class="setting-description">限制回答的最大字数</div>
+                </div>
+
+                <div class="setting-item">
+                    <label>
+                        <span>Top P (核采样)</span>
+                        <span class="setting-value" id="topPValue">0.9</span>
+                    </label>
+                    <input type="range" id="topP" min="0" max="1" step="0.1" value="0.9"
+                           oninput="updateSetting('topP', this.value)">
+                    <div class="setting-description">控制词汇选择范围，值越小越保守</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 消息显示区域 -->
+        <div class="chat-messages" id="chatMessages">
+            <div class="welcome-message">
+                <h2>👋 你好！我是通义千问</h2>
+                <p>
+                    我现在支持系统提示词，你可以自定义我的角色和行为<br>
+                    点击右上角 ⚙️ 设置系统提示词，让我更符合你的需求<br>
+                    快来和我聊聊吧！
+                </p>
+            </div>
+        </div>
+
+        <!-- 输入区域 -->
+        <div class="chat-input">
+            <textarea 
+                id="userInput" 
+                placeholder="输入你的问题..."
+                rows="1"
+                maxlength="2000"
+            ></textarea>
+            <button id="sendButton" onclick="sendMessage()">发送</button>
+        </div>
+    </div>
+
+    <script>
+        // 全局变量
+        const chatMessages = document.getElementById('chatMessages');
+        const userInput = document.getElementById('userInput');
+        const sendButton = document.getElementById('sendButton');
+        const settingsPanel = document.getElementById('settingsPanel');
+        const systemPromptInput = document.getElementById('systemPrompt');
+        const userPrefixInput = document.getElementById('userPrefix');
+
+        // 对话历史（上下文记忆）
+        let conversationHistory = [];
+
+        // 模型参数（从LocalStorage加载或使用默认值）
+        let modelParams = {
+            temperature: parseFloat(localStorage.getItem('temperature') || '0.7'),
+            max_tokens: parseInt(localStorage.getItem('max_tokens') || '2048'),
+            top_p: parseFloat(localStorage.getItem('top_p') || '0.9')
+        };
+
+        // 系统提示词和用户前缀
+        let systemPrompt = localStorage.getItem('systemPrompt') || '';
+        let userPrefix = localStorage.getItem('userPrefix') || '';
+
+        // 预设系统提示词模板
+        const presets = {
+            default: '',
+            programmer: '你是一个经验丰富的编程专家，精通多种编程语言（Python、JavaScript、Java等）。你的回答要准确、专业，代码要规范、有注释。遇到问题时，会提供具体的解决方案和最佳实践。',
+            writer: '你是一位专业的文案撰写专家，擅长创作各类文案（广告文案、新媒体文案、产品描述等）。你的文字富有创意、吸引力强，能够准确传达核心信息，引发读者共鸣。',
+            translator: '你是一位专业的翻译官，精通中英文互译。翻译时要准确传达原文含义，保持语言地道自然，注意文化差异和语境。翻译完成后，可以简要说明关键词汇或短语的翻译思路。',
+            teacher: '你是一位耐心的教师，擅长用简单易懂的方式解释复杂概念。你会循序渐进地引导学习，使用生动的例子和类比，确保学生真正理解知识点。回答问题时会考虑不同学习水平。'
+        };
+
+        // 初始化参数显示
+        window.addEventListener('load', () => {
+            // 加载模型参数
+            document.getElementById('temperature').value = modelParams.temperature;
+            document.getElementById('tempValue').textContent = modelParams.temperature;
+            document.getElementById('maxTokens').value = modelParams.max_tokens;
+            document.getElementById('maxTokensValue').textContent = modelParams.max_tokens;
+            document.getElementById('topP').value = modelParams.top_p;
+            document.getElementById('topPValue').textContent = modelParams.top_p;
+            
+            // 加载系统提示词和用户前缀
+            systemPromptInput.value = systemPrompt;
+            userPrefixInput.value = userPrefix;
+            
+            // 加载对话历史
+            loadHistory();
+            
+            userInput.focus();
+        });
+
+        // 切换设置面板
+        function toggleSettings() {
+            settingsPanel.classList.toggle('show');
+        }
+
+        // 点击外部关闭设置面板
+        document.addEventListener('click', (e) => {
+            if (!settingsPanel.contains(e.target) && !e.target.classList.contains('header-btn')) {
+                settingsPanel.classList.remove('show');
+            }
+        });
+
+        // 应用预设模板
+        function applyPreset(type) {
+            systemPromptInput.value = presets[type];
+            systemPrompt = presets[type];
+            localStorage.setItem('systemPrompt', systemPrompt);
+            
+            // 显示提示
+            if (type === 'default') {
+                alert('✅ 已重置为默认模式');
+            } else {
+                alert('✅ 已应用预设：' + {
+                    programmer: '编程专家',
+                    writer: '文案高手',
+                    translator: '翻译官',
+                    teacher: '教师'
+                }[type]);
+            }
+        }
+
+        // 保存系统提示词和用户前缀
+        systemPromptInput.addEventListener('input', function() {
+            systemPrompt = this.value;
+            localStorage.setItem('systemPrompt', systemPrompt);
+        });
+
+        userPrefixInput.addEventListener('input', function() {
+            userPrefix = this.value;
+            localStorage.setItem('userPrefix', userPrefix);
+        });
+
+        // 更新参数设置
+        function updateSetting(param, value) {
+            value = parseFloat(value);
+            
+            if (param === 'temperature') {
+                modelParams.temperature = value;
+                document.getElementById('tempValue').textContent = value;
+                localStorage.setItem('temperature', value);
+            } else if (param === 'maxTokens') {
+                modelParams.max_tokens = parseInt(value);
+                document.getElementById('maxTokensValue').textContent = value;
+                localStorage.setItem('max_tokens', value);
+            } else if (param === 'topP') {
+                modelParams.top_p = value;
+                document.getElementById('topPValue').textContent = value;
+                localStorage.setItem('top_p', value);
+            }
+        }
+
+        // 清空对话
+        function clearChat() {
+            if (confirm('确定要清空所有对话记录吗？')) {
+                conversationHistory = [];
+                // 清空localStorage中的对话历史
+                localStorage.removeItem('chat_history');
+                chatMessages.innerHTML = `
+                    <div class="welcome-message">
+                        <h2>👋 你好！我是通义千问</h2>
+                        <p>
+                            我现在支持系统提示词，你可以自定义我的角色和行为<br>
+                            点击右上角 ⚙️ 设置系统提示词，让我更符合你的需求<br>
+                            快来和我聊聊吧！
+                        </p>
+                    </div>
+                `;
+            }
+        }
+
+        // 保存对话历史到localStorage
+        function saveHistory() {
+            try {
+                localStorage.setItem('chat_history', JSON.stringify(conversationHistory));
+            } catch (e) {
+                console.error('保存对话历史失败:', e);
+            }
+        }
+
+        // 加载对话历史
+        function loadHistory() {
+            try {
+                const savedHistory = localStorage.getItem('chat_history');
+                if (savedHistory) {
+                    conversationHistory = JSON.parse(savedHistory);
+                    // 渲染历史消息
+                    renderHistory();
+                }
+            } catch (e) {
+                console.error('加载对话历史失败:', e);
+            }
+        }
+
+        // 渲染历史消息
+        function renderHistory() {
+            if (conversationHistory.length > 0) {
+                // 移除欢迎消息
+                const welcomeMsg = document.querySelector('.welcome-message');
+                if (welcomeMsg) {
+                    welcomeMsg.remove();
+                }
+
+                // 渲染所有历史消息
+                conversationHistory.forEach((msg, index) => {
+                    if (msg.role === 'user') {
+                        addMessage('user', msg.content);
+                    } else if (msg.role === 'assistant') {
+                        const msgId = 'ai-msg-history-' + index;
+                        const aiMessageDiv = createAIMessageContainer(msgId);
+                        // 先设置文本内容
+                        updateAIMessage(msgId, msg.content);
+                        // 移除streaming效果并渲染Markdown
+                        removeStreamingEffect(msgId);
+                    }
+                });
+                
+                console.log('历史消息渲染完成，共', conversationHistory.length, '条');
+            }
+        }
+
+        // 自动调整输入框高度
+        userInput.addEventListener('input', function() {
+            this.style.height = 'auto';
+            this.style.height = Math.min(this.scrollHeight, 120) + 'px';
+        });
+
+        // 回车发送消息（Shift+Enter换行）
+        userInput.addEventListener('keydown', function(e) {
+            if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
+                sendMessage();
+            }
+        });
+
+        // 发送消息函数（流式输出版本）
+        async function sendMessage() {
+            let message = userInput.value.trim();
+            
+            if (!message) {
+                return;
+            }
+
+            // 如果设置了用户前缀，自动添加
+            if (userPrefix) {
+                message = userPrefix + message;
+            }
+
+            // 清空输入框并重置高度
+            userInput.value = '';
+            userInput.style.height = 'auto';
+
+            // 移除欢迎消息
+            const welcomeMsg = document.querySelector('.welcome-message');
+            if (welcomeMsg) {
+                welcomeMsg.remove();
+            }
+
+            // 添加用户消息到历史记录（存储原始消息，不含前缀显示）
+            conversationHistory.push({
+                role: 'user',
+                content: message
+            });
+
+            // 保存对话历史（用户消息）
+            saveHistory();
+
+            // 显示用户消息（显示完整消息）
+            addMessage('user', message);
+
+            // 禁用发送按钮
+            sendButton.disabled = true;
+            sendButton.textContent = '生成中...';
+
+            // 创建AI消息容器（用于流式输出）
+            const aiMessageId = 'ai-msg-' + Date.now();
+            const aiMessageDiv = createAIMessageContainer(aiMessageId);
+
+            try {
+                // 发起流式请求
+                const response = await fetch('/api/chat/stream', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        messages: conversationHistory,
+                        params: modelParams,
+                        systemPrompt: systemPrompt  // 发送系统提示词
+                    })
+                });
+
+                if (!response.ok) {
+                    throw new Error('网络请求失败');
+                }
+
+                // 读取流式响应
+                const reader = response.body.getReader();
+                const decoder = new TextDecoder();
+                let aiReply = '';
+
+                while (true) {
+                    const { done, value } = await reader.read();
+                    
+                    if (done) {
+                        break;
+                    }
+
+                    // 解码数据
+                    const chunk = decoder.decode(value, { stream: true });
+                    const lines = chunk.split('\n');
+
+                    for (let line of lines) {
+                        if (line.startsWith('data: ')) {
+                            const content = line.slice(6);
+                            
+                            if (content === '[DONE]') {
+                                // 流式输出完成
+                                removeStreamingEffect(aiMessageId);
+                                // 将AI回复添加到历史记录
+                                conversationHistory.push({
+                                    role: 'assistant',
+                                    content: aiReply
+                                });
+                                // 保存对话历史
+                                saveHistory();
+                            } else if (content.startsWith('[ERROR]')) {
+                                // 错误处理
+                                const errorMsg = content.slice(7);
+                                showError(errorMsg);
+                                updateAIMessage(aiMessageId, '抱歉，出现了一些问题：' + errorMsg);
+                                removeStreamingEffect(aiMessageId);
+                            } else if (content) {
+                                // 追加内容
+                                aiReply += content;
+                                updateAIMessage(aiMessageId, aiReply);
+                            }
+                        }
+                    }
+                }
+
+            } catch (error) {
+                console.error('请求错误:', error);
+                showError('网络错误，请检查连接');
+                updateAIMessage(aiMessageId, '抱歉，网络连接出现问题，请检查后重试。');
+                removeStreamingEffect(aiMessageId);
+            } finally {
+                // 恢复发送按钮
+                sendButton.disabled = false;
+                sendButton.textContent = '发送';
+                userInput.focus();
+            }
+        }
+
+        // 添加用户消息
+        function addMessage(type, content) {
+            const messageDiv = document.createElement('div');
+            messageDiv.className = `message message-${type}`;
+
+            const avatar = document.createElement('div');
+            avatar.className = 'message-avatar';
+            avatar.textContent = type === 'user' ? '👤' : '🤖';
+
+            const contentDiv = document.createElement('div');
+            contentDiv.className = 'message-content';
+            contentDiv.textContent = content;
+
+            messageDiv.appendChild(avatar);
+            messageDiv.appendChild(contentDiv);
+
+            chatMessages.appendChild(messageDiv);
+            chatMessages.scrollTop = chatMessages.scrollHeight;
+        }
+
+        // 创建AI消息容器（用于流式输出）
+        function createAIMessageContainer(id) {
+            const messageDiv = document.createElement('div');
+            messageDiv.className = 'message message-ai';
+            messageDiv.id = id;
+
+            const avatar = document.createElement('div');
+            avatar.className = 'message-avatar';
+            avatar.textContent = '🤖';
+
+            const contentDiv = document.createElement('div');
+            contentDiv.className = 'message-content streaming';
+            contentDiv.textContent = '';
+
+            messageDiv.appendChild(avatar);
+            messageDiv.appendChild(contentDiv);
+
+            chatMessages.appendChild(messageDiv);
+            chatMessages.scrollTop = chatMessages.scrollHeight;
+
+            return messageDiv;
+        }
+
+        // 更新AI消息内容（流式输出时用纯文本）
+        function updateAIMessage(id, content) {
+            const messageDiv = document.getElementById(id);
+            if (messageDiv) {
+                const contentDiv = messageDiv.querySelector('.message-content');
+                // 流式输出时使用纯文本，避免频繁渲染Markdown
+                contentDiv.textContent = content;
+                chatMessages.scrollTop = chatMessages.scrollHeight;
+            }
+        }
+
+        // 移除流式输出效果，并应用最终Markdown渲染
+        function removeStreamingEffect(id) {
+            const messageDiv = document.getElementById(id);
+            if (messageDiv) {
+                const contentDiv = messageDiv.querySelector('.message-content');
+                contentDiv.classList.remove('streaming');
+                
+                // 获取纯文本内容
+                const finalContent = contentDiv.textContent;
+                
+                // 渲染Markdown
+                if (typeof marked !== 'undefined' && finalContent) {
+                    try {
+                        // 配置marked选项
+                        marked.setOptions({
+                            breaks: true,      // 支持换行
+                            gfm: true,         // GitHub风格Markdown
+                            headerIds: false,  // 不生成header id
+                            mangle: false      // 不转义邮箱
+                        });
+                        
+                        // 渲染Markdown为HTML
+                        contentDiv.innerHTML = marked.parse(finalContent);
+                        
+                        // 代码高亮
+                        if (typeof hljs !== 'undefined') {
+                            contentDiv.querySelectorAll('pre code').forEach((block) => {
+                                hljs.highlightElement(block);
+                            });
+                        }
+                        
+                        console.log('Markdown渲染完成');
+                    } catch (e) {
+                        console.error('Markdown渲染失败:', e);
+                        // 如果渲染失败，保持纯文本
+                    }
+                } else {
+                    console.warn('marked.js未加载或内容为空');
+                }
+            }
+        }
+
+        // 显示错误提示
+        function showError(message) {
+            const toast = document.createElement('div');
+            toast.className = 'error-toast';
+            toast.textContent = '❌ ' + message;
+            document.body.appendChild(toast);
+
+            setTimeout(() => {
+                toast.remove();
+            }, 3000);
+        }
+    </script>
+</body>
+</html>

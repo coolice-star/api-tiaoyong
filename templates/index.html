@@ -1,0 +1,538 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>通义千问 AI 平台 - 文本、图片、视频一站式创作</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 
+                         'Microsoft YaHei', 'Helvetica Neue', Helvetica, Arial, sans-serif;
+            overflow-x: hidden;
+            background: #0a0e27;
+        }
+
+        /* 顶部导航栏 */
+        .navbar {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            z-index: 1000;
+            background: rgba(10, 14, 39, 0.95);
+            backdrop-filter: blur(10px);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+            padding: 20px 5%;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .logo {
+            font-size: 24px;
+            font-weight: 700;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .nav-links {
+            display: flex;
+            gap: 30px;
+            list-style: none;
+        }
+
+        .nav-links a {
+            color: rgba(255, 255, 255, 0.8);
+            text-decoration: none;
+            font-size: 15px;
+            transition: color 0.3s;
+        }
+
+        .nav-links a:hover {
+            color: #667eea;
+        }
+
+        /* Hero 区域 */
+        .hero {
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+            padding: 100px 5% 50px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .hero::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: url('data:image/svg+xml,<svg width="100" height="100" xmlns="http://www.w3.org/2000/svg"><defs><pattern id="grid" width="100" height="100" patternUnits="userSpaceOnUse"><path d="M 100 0 L 0 0 0 100" fill="none" stroke="rgba(255,255,255,0.05)" stroke-width="1"/></pattern></defs><rect width="100%" height="100%" fill="url(%23grid)"/></svg>');
+            opacity: 0.3;
+        }
+
+        .hero-content {
+            position: relative;
+            z-index: 1;
+        }
+
+        .hero h1 {
+            font-size: 60px;
+            font-weight: 800;
+            color: white;
+            margin-bottom: 20px;
+            animation: fadeInUp 0.8s ease-out;
+        }
+
+        .hero p {
+            font-size: 20px;
+            color: rgba(255, 255, 255, 0.9);
+            margin-bottom: 40px;
+            animation: fadeInUp 0.8s ease-out 0.2s both;
+        }
+
+        .hero-badges {
+            display: flex;
+            gap: 15px;
+            justify-content: center;
+            flex-wrap: wrap;
+            margin-bottom: 50px;
+            animation: fadeInUp 0.8s ease-out 0.4s both;
+        }
+
+        .badge {
+            padding: 8px 16px;
+            background: rgba(255, 255, 255, 0.15);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            color: white;
+            font-size: 14px;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        /* 功能卡片区 */
+        .features {
+            padding: 100px 5%;
+            background: #0a0e27;
+        }
+
+        .features-title {
+            text-align: center;
+            margin-bottom: 60px;
+        }
+
+        .features-title h2 {
+            font-size: 42px;
+            color: white;
+            margin-bottom: 15px;
+        }
+
+        .features-title p {
+            font-size: 18px;
+            color: rgba(255, 255, 255, 0.6);
+        }
+
+        .features-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+            gap: 40px;
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        .feature-card {
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 24px;
+            padding: 40px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .feature-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: linear-gradient(135deg, transparent 0%, rgba(102, 126, 234, 0.1) 100%);
+            opacity: 0;
+            transition: opacity 0.4s;
+        }
+
+        .feature-card:hover {
+            transform: translateY(-10px);
+            border-color: rgba(102, 126, 234, 0.5);
+            box-shadow: 0 20px 60px rgba(102, 126, 234, 0.3);
+        }
+
+        .feature-card:hover::before {
+            opacity: 1;
+        }
+
+        .feature-card.chat {
+            border-color: rgba(102, 126, 234, 0.3);
+        }
+
+        .feature-card.chat:hover {
+            border-color: #667eea;
+            box-shadow: 0 20px 60px rgba(102, 126, 234, 0.4);
+        }
+
+        .feature-card.image {
+            border-color: rgba(255, 107, 107, 0.3);
+        }
+
+        .feature-card.image:hover {
+            border-color: #ff6b6b;
+            box-shadow: 0 20px 60px rgba(255, 107, 107, 0.4);
+        }
+
+        .feature-card.video {
+            border-color: rgba(72, 219, 251, 0.3);
+        }
+
+        .feature-card.video:hover {
+            border-color: #48dbfb;
+            box-shadow: 0 20px 60px rgba(72, 219, 251, 0.4);
+        }
+
+        .feature-icon {
+            font-size: 64px;
+            margin-bottom: 25px;
+            position: relative;
+            z-index: 1;
+        }
+
+        .feature-card h3 {
+            font-size: 28px;
+            color: white;
+            margin-bottom: 15px;
+            position: relative;
+            z-index: 1;
+        }
+
+        .feature-card p {
+            font-size: 16px;
+            color: rgba(255, 255, 255, 0.7);
+            line-height: 1.6;
+            margin-bottom: 30px;
+            position: relative;
+            z-index: 1;
+        }
+
+        .feature-btn {
+            display: inline-block;
+            padding: 12px 32px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            text-decoration: none;
+            border-radius: 12px;
+            font-weight: 600;
+            transition: all 0.3s;
+            position: relative;
+            z-index: 1;
+        }
+
+        .feature-card.chat .feature-btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+
+        .feature-card.image .feature-btn {
+            background: linear-gradient(135deg, #ff6b6b 0%, #feca57 100%);
+        }
+
+        .feature-card.video .feature-btn {
+            background: linear-gradient(135deg, #48dbfb 0%, #0abde3 100%);
+        }
+
+        .feature-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(102, 126, 234, 0.4);
+        }
+
+        .feature-tags {
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+            flex-wrap: wrap;
+            margin-top: 20px;
+            position: relative;
+            z-index: 1;
+        }
+
+        .tag {
+            padding: 5px 12px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 12px;
+            font-size: 12px;
+            color: rgba(255, 255, 255, 0.8);
+        }
+
+        /* 特性介绍区 */
+        .highlights {
+            padding: 100px 5%;
+            background: linear-gradient(180deg, #0a0e27 0%, #1a1f3a 100%);
+        }
+
+        .highlights-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 40px;
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        .highlight-item {
+            text-align: center;
+        }
+
+        .highlight-item .icon {
+            font-size: 48px;
+            margin-bottom: 20px;
+        }
+
+        .highlight-item h3 {
+            font-size: 20px;
+            color: white;
+            margin-bottom: 10px;
+        }
+
+        .highlight-item p {
+            font-size: 14px;
+            color: rgba(255, 255, 255, 0.6);
+            line-height: 1.6;
+        }
+
+        /* 页脚 */
+        .footer {
+            padding: 40px 5%;
+            background: #0a0e27;
+            border-top: 1px solid rgba(255, 255, 255, 0.1);
+            text-align: center;
+            color: rgba(255, 255, 255, 0.5);
+        }
+
+        .footer p {
+            margin-bottom: 10px;
+        }
+
+        .footer a {
+            color: #667eea;
+            text-decoration: none;
+        }
+
+        /* 响应式 */
+        @media (max-width: 768px) {
+            .hero h1 {
+                font-size: 36px;
+            }
+
+            .hero p {
+                font-size: 16px;
+            }
+
+            .features-title h2 {
+                font-size: 32px;
+            }
+
+            .features-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .nav-links {
+                display: none;
+            }
+        }
+
+        /* 滚动动画 */
+        .scroll-reveal {
+            opacity: 0;
+            transform: translateY(50px);
+            transition: all 0.6s ease-out;
+        }
+
+        .scroll-reveal.active {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    </style>
+</head>
+<body>
+    <!-- 顶部导航 -->
+    <nav class="navbar">
+        <div class="logo">🤖 通义千问 AI</div>
+        <ul class="nav-links">
+            <li><a href="#features">功能</a></li>
+            <li><a href="#highlights">特性</a></li>
+            <li><a href="https://github.com" target="_blank">GitHub</a></li>
+        </ul>
+    </nav>
+
+    <!-- Hero 区域 -->
+    <section class="hero">
+        <div class="hero-content">
+            <h1>通义千问 AI 平台</h1>
+            <p>文本对话 · 图片生成 · 视频创作 · 一站式 AI 创作平台</p>
+            
+            <div class="hero-badges">
+                <span class="badge">✨ 流式输出</span>
+                <span class="badge">🧠 上下文记忆</span>
+                <span class="badge">⚙️ 参数可调</span>
+                <span class="badge">🎭 系统提示词</span>
+            </div>
+        </div>
+    </section>
+
+    <!-- 功能卡片区 -->
+    <section class="features" id="features">
+        <div class="features-title scroll-reveal">
+            <h2>强大的 AI 能力</h2>
+            <p>选择你需要的功能，开始创作之旅</p>
+        </div>
+
+        <div class="features-grid">
+            <!-- 文本对话 -->
+            <div class="feature-card chat scroll-reveal">
+                <div class="feature-icon">💬</div>
+                <h3>文本对话</h3>
+                <p>与通义千问进行智能对话，支持上下文记忆、流式输出，可自定义AI角色和行为规则</p>
+                <div class="feature-tags">
+                    <span class="tag">多轮对话</span>
+                    <span class="tag">实时响应</span>
+                    <span class="tag">角色定制</span>
+                </div>
+                <br><br>
+                <a href="/chat" class="feature-btn">进入对话</a>
+            </div>
+
+            <!-- 图片生成 -->
+            <div class="feature-card image scroll-reveal">
+                <div class="feature-icon">🎨</div>
+                <h3>图片生成</h3>
+                <p>通过文字描述生成精美图片，支持多种风格和尺寸，让创意变成现实</p>
+                <div class="feature-tags">
+                    <span class="tag">文生图</span>
+                    <span class="tag">多风格</span>
+                    <span class="tag">高清输出</span>
+                </div>
+                <br><br>
+                <a href="/image" class="feature-btn">开始创作</a>
+            </div>
+
+            <!-- 视频生成 -->
+            <div class="feature-card video scroll-reveal">
+                <div class="feature-icon">🎬</div>
+                <h3>视频生成</h3>
+                <p>基于文字描述生成动态视频，支持自定义时长和分辨率，打造专属视频内容</p>
+                <div class="feature-tags">
+                    <span class="tag">文生视频</span>
+                    <span class="tag">可调参数</span>
+                    <span class="tag">流畅播放</span>
+                </div>
+                <br><br>
+                <a href="/video" class="feature-btn">生成视频</a>
+            </div>
+        </div>
+    </section>
+
+    <!-- 特性介绍 -->
+    <section class="highlights" id="highlights">
+        <div class="highlights-grid">
+            <div class="highlight-item scroll-reveal">
+                <div class="icon">⚡</div>
+                <h3>极速响应</h3>
+                <p>流式输出技术，实时展示AI生成内容，无需等待</p>
+            </div>
+
+            <div class="highlight-item scroll-reveal">
+                <div class="icon">🧠</div>
+                <h3>智能记忆</h3>
+                <p>支持上下文记忆，理解多轮对话，交互更自然</p>
+            </div>
+
+            <div class="highlight-item scroll-reveal">
+                <div class="icon">🎨</div>
+                <h3>创意无限</h3>
+                <p>文本、图片、视频全能创作，满足不同场景需求</p>
+            </div>
+
+            <div class="highlight-item scroll-reveal">
+                <div class="icon">⚙️</div>
+                <h3>灵活配置</h3>
+                <p>可调节模型参数，自定义系统提示词，打造专属AI</p>
+            </div>
+        </div>
+    </section>
+
+    <!-- 页脚 -->
+    <footer class="footer">
+        <p>基于阿里云百炼平台（DashScope）</p>
+        <p>Powered by <a href="https://tongyi.aliyun.com/" target="_blank">通义千问</a></p>
+        <p style="margin-top: 20px; font-size: 12px;">© 2025 通义千问 AI 平台 · 仅供学习和研究使用</p>
+    </footer>
+
+    <script>
+        // 滚动动画
+        const observerOptions = {
+            threshold: 0.1,
+            rootMargin: '0px 0px -100px 0px'
+        };
+
+        const observer = new IntersectionObserver((entries) => {
+            entries.forEach(entry => {
+                if (entry.isIntersecting) {
+                    entry.target.classList.add('active');
+                }
+            });
+        }, observerOptions);
+
+        document.querySelectorAll('.scroll-reveal').forEach(el => {
+            observer.observe(el);
+        });
+
+        // 平滑滚动
+        document.querySelectorAll('a[href^="#"]').forEach(anchor => {
+            anchor.addEventListener('click', function (e) {
+                e.preventDefault();
+                const target = document.querySelector(this.getAttribute('href'));
+                if (target) {
+                    target.scrollIntoView({
+                        behavior: 'smooth',
+                        block: 'start'
+                    });
+                }
+            });
+        });
+    </script>
+</body>
+</html>
